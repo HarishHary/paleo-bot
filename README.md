@@ -13,7 +13,7 @@ Polls [bourse.paleo.ch](https://bourse.paleo.ch/list/otherProducts) for availabl
 ### Clone and enter the repo
 
 ```bash
-git clone https://github.com/youruser/paleo-bot.git
+git clone https://github.com/harishhary/paleo-bot.git
 cd paleo-bot
 ```
 
@@ -51,7 +51,7 @@ Options:
 ```bash
 export SCRAPPEY_API_KEY=your_key_here
 
-python paleo_bot.py \
+python paleo-bot.py \
   --name "Harish" \
   --date "Thursday 23 July 2026" \
   --ntfy-topic "paleo-harish-x7k2q" \
@@ -62,11 +62,11 @@ python paleo_bot.py \
 ### Continuous polling
 
 ```bash
-python paleo_bot.py \
+python paleo-bot.py \
   --name "Harish" \
   --date "Thursday 23 July 2026" \
   --ntfy-topic "paleo-harish-x7k2q" \
-  --log-file paleo_bot.log \
+  --log-file paleo-bot.log \
   --interval 300
 ```
 
@@ -75,7 +75,7 @@ python paleo_bot.py \
 ### Copy files
 
 ```bash
-cp paleo_bot.py /home/pi/paleo-bot/
+cp paleo-bot.py /home/pi/paleo-bot/
 cp paleo-bot.service /etc/systemd/system/
 ```
 
@@ -131,9 +131,9 @@ If you prefer cron over a persistent service:
 
 ```bash
 # Every 5 minutes
-*/5 * * * * /home/pi/paleo-bot/.venv/bin/python /home/pi/paleo-bot/paleo_bot.py \
+*/5 * * * * /home/pi/paleo-bot/.venv/bin/python /home/pi/paleo-bot/paleo-bot.py \
   --name "Harish" \
   --date "Thursday 23 July 2026" \
   --ntfy-topic "paleo-harish-x7k2q" \
-  --once >> /home/pi/paleo-bot/paleo_bot.log 2>&1
+  --once >> /home/pi/paleo-bot/paleo-bot.log 2>&1
 ```

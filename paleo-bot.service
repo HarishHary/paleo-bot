@@ -1,0 +1,31 @@
+[Unit]
+Description=Paleo ticket monitor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/paleo-bot
+
+# Scrappey API key — do not hardcode in the unit file if this is a shared machine.
+# Prefer: sudo systemctl edit paleo-bot  (creates an override drop-in)
+Environment="SCRAPPEY_API_KEY=your_key_here"
+
+ExecStart=/home/pi/paleo-bot/.venv/bin/python paleo_bot.py \
+    --name "Harish" \
+    --date "Thursday 23 July 2026" \
+    --ntfy-topic "paleo-harish-x7k2q" \
+    --log-file /home/pi/paleo-bot/paleo_bot.log \
+    --interval 300
+
+# Restart on any non-zero exit. RestartSec prevents rapid crash loops.
+Restart=on-failure
+RestartSec=30
+
+# Harden the service slightly — appropriate for a Pi running a single-purpose bot.
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

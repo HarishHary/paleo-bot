@@ -1,0 +1,139 @@
+# paleo-bot
+
+Polls [bourse.paleo.ch](https://bourse.paleo.ch/list/otherProducts) for available Paleo Festival tickets and sends a push notification via [ntfy.sh](https://ntfy.sh) when a ticket matching your target date becomes available. I want some tickets mate... This was quickly designed to run as a systemd service.
+
+## Requirements
+
+- Python 3.14+
+- A [Scrappey](https://scrappey.com) API key
+- The [ntfy iOS/Android app](https://ntfy.sh) installed on your phone
+
+## Installation
+
+### Clone and enter the repo
+
+```bash
+git clone https://github.com/youruser/paleo-bot.git
+cd paleo-bot
+```
+
+### Create a virtual environment
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+### Install dependencies
+
+```bash
+pip install click requests loguru backoff scrappeycom beautifulsoup4
+```
+
+## Usage
+
+```bash
+python paleo_bot.py [OPTIONS]
+
+Options:
+  --name TEXT         Your name (used in logs).            [required]
+  --date TEXT         Date to watch, e.g. "Thursday 23 July 2026". [required]
+  --ntfy-topic TEXT   ntfy.sh topic to publish alerts to.  [required]
+  --log-file PATH     Path to log file.
+  -v, --verbose       Enable DEBUG-level logging.
+  --interval INTEGER  Polling interval in seconds.  [default: 300]
+  --once              Run a single poll then exit (useful for cron).
+  --help              Show this message and exit.
+```
+
+### Single poll (test / cron)
+
+```bash
+export SCRAPPEY_API_KEY=your_key_here
+
+python paleo_bot.py \
+  --name "Harish" \
+  --date "Thursday 23 July 2026" \
+  --ntfy-topic "paleo-harish-x7k2q" \
+  --once \
+  --verbose
+```
+
+### Continuous polling
+
+```bash
+python paleo_bot.py \
+  --name "Harish" \
+  --date "Thursday 23 July 2026" \
+  --ntfy-topic "paleo-harish-x7k2q" \
+  --log-file paleo_bot.log \
+  --interval 300
+```
+
+## Running as a systemd service
+
+### Copy files
+
+```bash
+cp paleo_bot.py /home/pi/paleo-bot/
+cp paleo-bot.service /etc/systemd/system/
+```
+
+### Set your API key (preferred: override drop-in, avoids editing the unit file)
+
+```bash
+sudo systemctl edit paleo-bot
+
+# Add the following two lines, save, and close:
+#   [Service]
+#   Environment="SCRAPPEY_API_KEY=your_key_here"
+```
+
+### Enable and start
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable paleo-bot
+sudo systemctl start paleo-bot
+```
+
+### Check status
+
+```bash
+sudo systemctl status paleo-bot
+sudo journalctl -u paleo-bot -f
+```
+
+To update the watched date or ntfy topic, edit the `ExecStart` line in
+`/etc/systemd/system/paleo-bot.service` (or the override drop-in), then:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl restart paleo-bot
+```
+
+## ntfy setup
+
+1. Install the ntfy app on your iPhone: [App Store](https://apps.apple.com/app/ntfy/id1625396347)
+2. Tap **+** and subscribe to your topic name (e.g. `paleo-harish-x7k2q`)
+3. Make the topic name non-guessable - ntfy.sh topics are public by default.
+   If privacy matters, [self-host ntfy](https://docs.ntfy.sh/install/).
+
+## Environment variables
+
+| Variable           | Required | Description           |
+| ------------------ | -------- | --------------------- |
+| `SCRAPPEY_API_KEY` | Yes      | Your Scrappey API key |
+
+## Cron alternative
+
+If you prefer cron over a persistent service:
+
+```bash
+# Every 5 minutes
+*/5 * * * * /home/pi/paleo-bot/.venv/bin/python /home/pi/paleo-bot/paleo_bot.py \
+  --name "Harish" \
+  --date "Thursday 23 July 2026" \
+  --ntfy-topic "paleo-harish-x7k2q" \
+  --once >> /home/pi/paleo-bot/paleo_bot.log 2>&1
+```

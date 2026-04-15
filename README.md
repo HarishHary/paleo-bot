@@ -7,6 +7,7 @@ Polls [bourse.paleo.ch](https://bourse.paleo.ch/list/otherProducts) for availabl
 - Python 3.14+
 - A [Scrappey](https://scrappey.com) API key
 - The [ntfy iOS/Android app](https://ntfy.sh) installed on your phone
+- [Playwright](https://playwright.dev/python/) + Chromium (only needed for `--add-to-cart`)
 
 ## Installation
 
@@ -27,8 +28,11 @@ source .venv/bin/activate
 ### Install dependencies
 
 ```bash
-pip install click requests loguru backoff scrappeycom beautifulsoup4
+pip install click requests loguru backoff scrappeycom beautifulsoup4 playwright
+playwright install chromium
 ```
+
+> `playwright` and `playwright install chromium` are only required if you use `--add-to-cart`.
 
 ## Usage
 
@@ -43,6 +47,7 @@ Options:
   -v, --verbose       Enable DEBUG-level logging.
   --interval INTEGER  Polling interval in seconds.  [default: 300]
   --once              Run a single poll then exit (useful for cron).
+  --add-to-cart       Automatically click 'Add to Cart' via Playwright when a ticket is found.
   --help              Show this message and exit.
 ```
 
@@ -59,7 +64,23 @@ python paleo-bot.py \
   --verbose
 ```
 
-### Continuous polling
+### Continuous polling with auto-cart
+
+When `--add-to-cart` is set, Playwright launches Chromium in headless mode, navigates to the ticket page, and clicks the "Add to Cart" button automatically as soon as a ticket for your date is detected. The ntfy notification will confirm whether the cart click succeeded.
+
+```bash
+python paleo-bot.py \
+  --name "Harish" \
+  --date "Thursday 23 July 2026" \
+  --ntfy-topic "paleo-harish-x7k2q" \
+  --log-file paleo-bot.log \
+  --interval 300 \
+  --add-to-cart
+```
+
+> **Proxy support**: if the ticket site blocks headless Chromium, set `PLAYWRIGHT_PROXY=http://user:pass@host:port` and Playwright will route through that proxy.
+
+### Continuous polling (notify only)
 
 ```bash
 python paleo-bot.py \
@@ -121,9 +142,10 @@ sudo systemctl restart paleo-bot
 
 ## Environment variables
 
-| Variable           | Required | Description           |
-| ------------------ | -------- | --------------------- |
-| `SCRAPPEY_API_KEY` | Yes      | Your Scrappey API key |
+| Variable            | Required | Description                                              |
+| ------------------- | -------- | -------------------------------------------------------- |
+| `SCRAPPEY_API_KEY`  | Yes      | Your Scrappey API key                                    |
+| `PLAYWRIGHT_PROXY`  | No       | Proxy URL for Playwright, e.g. `http://user:pass@host:port` |
 
 ## Cron alternative
 

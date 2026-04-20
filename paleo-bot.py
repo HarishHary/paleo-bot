@@ -80,7 +80,7 @@ def get_tickets(scrappey: Scrappey, season: str) -> list[dict]:
             .replace("  ", "")
         )
         available = bool(row.find("span", class_="button action_buttons_0"))
-        tickets.append({"date": date, "description": description, "available": available})
+        tickets.append({"date": date.lower(), "description": description, "available": available})
 
     logger.info(f"Found {len(tickets)} ticket entries.")
     logger.debug(f"Tickets: {tickets}")
@@ -116,7 +116,7 @@ def build_message(date: str, description: str) -> str:
     )
 
 
-def run_once(scrappey: Scrappey, watch: dict, ntfy_topic: str, season: str) -> None:
+def run_once(scrappey: Scrappey, watch_dates: list[str], name: str, ntfy_topic: str, season: str) -> None:
     try:
         tickets = get_tickets(scrappey, season)
     except Exception as err:
@@ -127,30 +127,29 @@ def run_once(scrappey: Scrappey, watch: dict, ntfy_topic: str, season: str) -> N
         logger.warning("No tickets retrieved.")
         return
 
-    available_by_date = {t["date"]: t for t in tickets if t["available"]}
+    available_by_date = {t["date"].lower(): t for t in tickets if t["available"]}
     logger.debug(f"Available dates: {list(available_by_date.keys()) or 'none'}")
 
-    date = watch["date"]
-    name = watch["name"]
+    for date in watch_dates:
+        date_lower = date.lower()
+        if date_lower not in available_by_date:
+            logger.info(f"No ticket available for {date_lower!r}...")
+            continue
 
-    if date not in available_by_date:
-        logger.info(f"No ticket available for {date!r}...")
-        return
-
-    ticket = available_by_date[date]
-    logger.success(f"Ticket found for {date!r} — notifying {name}.")
-    send_notification(ntfy_topic, build_message(date, ticket["description"]))
+        ticket = available_by_date[date_lower]
+        logger.success(f"Ticket found for {date_lower!r} — notifying {name}.")
+        send_notification(ntfy_topic, build_message(date_lower, ticket["description"]))
 
 
 @click.command()
 @click.option("--name", required=True, help="Your name (used in logs).")
-@click.option("--date", required=True, help='Date to watch, e.g. "Thursday 23 July 2026".')
+@click.option("--date", "dates", required=True, multiple=True, help='Date(s) to watch, e.g. "Thursday 23 July 2026". Repeat for multiple.')
 @click.option("--ntfy-topic", required=True, help="ntfy.sh topic to publish alerts to.")
 @click.option("--log-file", default=None, type=click.Path(dir_okay=False, writable=True), help="Path to log file.")
 @click.option("-v", "--verbose", is_flag=True, help="Enable DEBUG-level logging.")
 @click.option("--interval", default=300, show_default=True, help="Polling interval in seconds.")
 @click.option("--once", is_flag=True, help="Run a single poll then exit (useful for cron).")
-def main(name: str, date: str, ntfy_topic: str, log_file: str | None, verbose: bool, interval: int, once: bool) -> None:
+def main(name: str, dates: tuple[str, ...], ntfy_topic: str, log_file: str | None, verbose: bool, interval: int, once: bool) -> None:
     """Paleo ticket monitor — polls bourse.paleo.ch and sends ntfy alerts."""
     setup_logging(verbose=verbose, log_file=log_file)
 
@@ -159,20 +158,19 @@ def main(name: str, date: str, ntfy_topic: str, log_file: str | None, verbose: b
         raise click.UsageError("SCRAPPEY_API_KEY environment variable is not set.")
 
     scrappey = Scrappey(api_key)
+    watch_dates = list(dates)
 
-    watch = {"name": name, "date": date}
+    logger.info(f"Starting Paleo Bot | watching: {watch_dates} | ntfy topic: {ntfy_topic}")
 
-    logger.info(f"Starting Paleo Bot | watching: {date!r} | ntfy topic: {ntfy_topic}")
-
-    season = date.split()[-1]  # Extract season from date
+    season = dates[0].split()[-1]
     if once:
-        run_once(scrappey, watch, ntfy_topic, season)
+        run_once(scrappey, watch_dates, name, ntfy_topic, season)
         return
 
     logger.info(f"Polling every {interval}s. Press Ctrl+C to stop.")
     try:
         while True:
-            run_once(scrappey, watch, ntfy_topic, season)
+            run_once(scrappey, watch_dates, name, ntfy_topic, season)
             logger.debug(f"Sleeping {interval}s...")
             time.sleep(interval)
     except KeyboardInterrupt:

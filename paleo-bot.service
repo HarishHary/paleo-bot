@@ -9,12 +9,7 @@ User=pi
 WorkingDirectory=/home/pi/paleo-bot
 Environment="SCRAPPEY_API_KEY=your_key_here"
 
-ExecStart=/home/pi/paleo-bot/.venv/bin/python paleo-bot.py \
-    --name "Harish" \
-    --date "Thursday 23 July 2026" \
-    --ntfy-topic "paleo-harish-x7k2q" \
-    --log-file /home/pi/paleo-bot/paleo-bot.log \
-    --interval 300
+ExecStart=/home/pi/paleo-bot/.venv/bin/python paleo-bot.py -v --name "Harish" --date "Thursday 23 July 2026" --date "Jeudi 23 Juillet 2026" --ntfy-topic "paleo-harish-x7k2q" --log-file /home/pi/paleo-bot/paleo-bot.log --interval 150
 
 Restart=on-failure
 RestartSec=30

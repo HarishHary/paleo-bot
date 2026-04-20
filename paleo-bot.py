@@ -54,6 +54,7 @@ def get_tickets(scrappey: Scrappey, season: str) -> list[dict]:
     logger.info("Fetching tickets...")
     result = scrappey.get({
         "cmd": "request.get",
+        "requestType": "request",
         "url": TICKETS_URL,
         "whitelistedDomains": ["secutix.com", "bourse.paleo.ch", "paleo.ch", "amazonaws.com"],
         "datadomeBypass": True,
